@@ -4,6 +4,9 @@
   "description": "TOTP and HOTP utilities.",
   "main": "dist/2FA.js",
   "types": "dist/2FA.d.ts",
+  "files": [
+    "dist"
+  ],
   "keywords": [
     "TOTP",
     "HOTP",
@@ -14,13 +17,11 @@
   "author": "Boran Seckin <boran@boranseckin.com>",
   "license": "MIT",
   "scripts": {
-    "lint": "eslint . --ext .ts",
     "build": "tsc",
+    "check": "tsc --noEmit -p tsconfig.test.json",
     "prepublishOnly": "npm run build",
-    "pretest": "npm run lint",
-    "test": "jest --runInBand --coverage",
-    "test:open": "open ./coverage/lcov-report/index.html",
-    "refresh": "rm -rf ./node_modules ./package-lock.json && npm install"
+    "pretest": "npm run check",
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --experimental-test-coverage --test-coverage-include=\"src/**\" --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 \"tests/**/*.test.ts\""
   },
   "repository": {
     "type": "git",
@@ -34,17 +35,7 @@
     "hi-base32": "^0.5.1"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "^3.3.6",
-    "@eslint/js": "^10.0.1",
-    "@types/jest": "^30.0.0",
     "@types/node": "^26.2.0",
-    "@typescript-eslint/eslint-plugin": "^8.67.0",
-    "@typescript-eslint/parser": "^8.67.0",
-    "eslint": "^10.9.0",
-    "globals": "^17.11.0",
-    "jest": "^30.4.2",
-    "lodash": "^4.18.1",
-    "ts-jest": "^29.4.12",
     "typescript": "^6.0.3"
   }
 }
