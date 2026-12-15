@@ -40,23 +40,24 @@ export default class twoFA {
    * @param otpLength Length of the one-time password
    *
    * @returns One time password
+   *
+   * @throws {RangeError} If counter is not a non-negative safe integer
    */
   static generateHOTP(secret: string, counter: number, otpLength = 6): string {
+    // The counter must be a non-negative integer that a JS number can represent exactly.
+    if (!Number.isSafeInteger(counter) || counter < 0) {
+      throw new RangeError('counter must be a non-negative safe integer');
+    }
+
     // Decode base32 encoded secret into array of numbers.
     const decodedSecret: number[] = base32.decode.asBytes(secret);
-    // Allocate an empty buffer of 8 bytes.
-    const bufferLength = 8;
-    const buffer: Buffer = Buffer.alloc(bufferLength);
-    // Create a local counter using the parameter.
-    let localCounter = counter;
 
-    // Write the counter into the buffer.
-    for (let i = 0; i < bufferLength; i += 1) {
-      // Starting from low-order, for each byte, write 8 bits of the counter.
-      buffer[(bufferLength - 1) - i] = localCounter & 0xff;
-      // Shift counter 8 bits to the right.
-      localCounter >>= 8;
-    }
+    // Write the counter as an 8-byte big-endian integer (RFC 4226 Section 5.1).
+    // Bitwise operators truncate to 32 bits, so split the counter arithmetically
+    // into its high and low 32-bit halves instead.
+    const buffer: Buffer = Buffer.alloc(8);
+    buffer.writeUInt32BE(Math.floor(counter / 0x100000000), 0);
+    buffer.writeUInt32BE(counter % 0x100000000, 4);
 
     // Step 1: Generate an HMAC-SHA-1 value
     // Create HMAC using sha1 algorithm and the buffer of the decoded secret.

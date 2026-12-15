@@ -46,7 +46,40 @@ describe('2FA Tests', () => {
         expect(hotp.length).toBe(length);
       }
     })
-      
+
+    // Base32 of "12345678901234567890" (RFC 4226 Appendix D test secret)
+    const rfcSecret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
+
+    test('should match RFC 4226 Appendix D test values', () => {
+      const expected = [
+        '755224', '287082', '359152', '969429', '338314',
+        '254676', '287922', '162583', '399871', '520489',
+      ];
+      expected.forEach((hotp, counter) => {
+        expect(twoFA.generateHOTP(rfcSecret, counter)).toBe(hotp);
+      });
+    });
+
+    test('should encode counters >= 2^31 as 8-byte integers', () => {
+      expect(twoFA.generateHOTP(rfcSecret, 2 ** 31 - 1)).toBe('223505');
+      expect(twoFA.generateHOTP(rfcSecret, 2 ** 31)).toBe('197202');
+      expect(twoFA.generateHOTP(rfcSecret, 2 ** 32)).toBe('999456');
+      expect(twoFA.generateHOTP(rfcSecret, 2 ** 32 + 5)).toBe('250721');
+    });
+
+    test('should not wrap counters modulo 2^32', () => {
+      expect(twoFA.generateHOTP(rfcSecret, 2 ** 32))
+        .not.toBe(twoFA.generateHOTP(rfcSecret, 0));
+      expect(twoFA.generateHOTP(rfcSecret, 2 ** 32 + 5))
+        .not.toBe(twoFA.generateHOTP(rfcSecret, 5));
+    });
+
+    test('should throw on invalid counters', () => {
+      for (const counter of [-1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
+        expect(() => twoFA.generateHOTP(rfcSecret, counter)).toThrow(RangeError);
+      }
+    });
+
   });
 
   describe('generateTOTP()', () => {
